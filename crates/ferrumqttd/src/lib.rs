@@ -179,7 +179,7 @@ pub async fn start_broker(
         ))
     });
 
-    // HTTP Admin API listener
+    // HTTP Admin API listener & embedded Web Console
     if cfg.listeners.http_admin.enabled {
         let l = TcpListener::bind(&cfg.listeners.http_admin.bind)
             .await
@@ -190,9 +190,16 @@ pub async fn start_broker(
                 )
             })?;
         addrs.admin = Some(l.local_addr()?);
+        let listeners_info = crate::admin::ListenersInfo {
+            tcp: addrs.tcp.map(|a| a.to_string()),
+            tls: addrs.tls.map(|a| a.to_string()),
+            ws: addrs.ws.map(|a| format!("{a}{}", cfg.listeners.ws.path)),
+            admin: addrs.admin.map(|a| a.to_string()),
+        };
         let admin_state = AdminAppState {
             broker: Arc::clone(&broker),
             reload_fn: Arc::clone(&reload_fn),
+            listeners: listeners_info,
         };
         tasks.push(tokio::spawn(serve_admin(
             l,

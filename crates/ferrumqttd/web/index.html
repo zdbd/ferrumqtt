@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ferrumqtt 管理控制台</title>
+  <meta name="description" content="ferrumqtt MQTT Broker 实时监控、客户端会话管理、订阅路由、保留消息与在线发布调试控制台">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <div class="brand-group">
+          <img class="brand-logo" src="/favicon.svg" alt="ferrumqtt logo" width="34" height="34">
+          <div class="brand-title-wrap">
+            <h1 class="brand-title">ferrumqtt</h1>
+            <span id="node-name-badge" class="meta-pill mono">loading…</span>
+            <span id="status-pill" class="meta-pill status-pill">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="status-text">连接中</span>
+            </span>
+            <span id="version-engine-pill" class="meta-pill tabular">v0.1.0</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <label class="refresh-control" for="refresh-select">
+            <span>自动刷新</span>
+            <select id="refresh-select" class="select-input">
+              <option value="2000" selected>2 秒</option>
+              <option value="5000">5 秒</option>
+              <option value="10000">10 秒</option>
+              <option value="0">手动</option>
+            </select>
+          </label>
+          <button id="btn-refresh" type="button" class="btn btn-secondary">刷新</button>
+          <button id="btn-reload" type="button" class="btn btn-primary">热重载配置</button>
+        </div>
+      </div>
+
+      <nav class="tab-nav" aria-label="主导航">
+        <button id="tab-btn-overview" type="button" class="tab-btn is-active" data-tab="overview">概览</button>
+        <button id="tab-btn-clients" type="button" class="tab-btn" data-tab="clients">
+          <span>客户端</span>
+          <span id="badge-clients" class="tab-count tabular">0</span>
+        </button>
+        <button id="tab-btn-subscriptions" type="button" class="tab-btn" data-tab="subscriptions">
+          <span>订阅路由</span>
+          <span id="badge-subs" class="tab-count tabular">0</span>
+        </button>
+        <button id="tab-btn-retained" type="button" class="tab-btn" data-tab="retained">
+          <span>保留消息</span>
+          <span id="badge-retained" class="tab-count tabular">0</span>
+        </button>
+        <button id="tab-btn-publish" type="button" class="tab-btn" data-tab="publish">消息调试</button>
+        <button id="tab-btn-metrics" type="button" class="tab-btn" data-tab="metrics">运维指标</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- ===== Overview Tab ===== -->
+    <section id="panel-overview" class="tab-panel is-active" aria-labelledby="tab-btn-overview">
+      <div class="kpi-grid">
+        <article class="card kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">在线客户端</span>
+            <span class="kpi-icon blue" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+          </div>
+          <div id="kpi-online" class="kpi-value tabular">0</div>
+          <div id="kpi-online-sub" class="kpi-sub tabular">累计接入 0</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">活跃订阅</span>
+            <span class="kpi-icon mint" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </span>
+          </div>
+          <div id="kpi-subs" class="kpi-value tabular">0</div>
+          <div id="kpi-subs-sub" class="kpi-sub tabular">持久会话 0</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">实时消息吞吐</span>
+            <span class="kpi-icon amber" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </span>
+          </div>
+          <div id="kpi-throughput" class="kpi-value tabular">0 msg/s</div>
+          <div id="kpi-throughput-sub" class="kpi-sub tabular">累计入站 0 / 累计投递 0</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-label">网络流量与保留</span>
+            <span class="kpi-icon slate" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+            </span>
+          </div>
+          <div id="kpi-traffic" class="kpi-value tabular">0 B / 0 B</div>
+          <div id="kpi-traffic-sub" class="kpi-sub tabular">保留消息 0 · 丢弃 0</div>
+        </article>
+      </div>
+
+      <div class="overview-grid">
+        <article class="card">
+          <div class="section-heading">
+            <div>
+              <h2 class="section-title">实时消息速率趋势</h2>
+              <p class="section-desc">最近 60 个采样点的入站发布与出站投递速率</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch inbound"></span>入站 Publish/s</span>
+              <span class="legend-item"><span class="legend-swatch outbound"></span>出站 Deliver/s</span>
+            </div>
+          </div>
+
+          <div class="chart-stats-strip tabular">
+            <span>当前入站 <strong id="chart-in-now">0.0</strong> msg/s</span>
+            <span>当前出站 <strong id="chart-out-now">0.0</strong> msg/s</span>
+            <span>峰值速率 <strong id="chart-peak">0.0</strong> msg/s</span>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="throughput-canvas" aria-label="实时消息速率折线图"></canvas>
+            <div id="chart-tooltip" class="chart-tooltip tabular" hidden></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="section-heading">
+            <div>
+              <h2 class="section-title">监听器与安全状态</h2>
+              <p class="section-desc">当前绑定端口、运行时长与鉴权策略</p>
+            </div>
+          </div>
+
+          <div id="listeners-list" class="info-group">
+            <div class="info-row">
+              <span class="info-row-label">TCP</span>
+              <span class="info-row-val mono">加载中…</span>
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <div class="kv-grid">
+            <div class="kv-item">
+              <div class="kv-label">运行时长</div>
+              <div id="info-uptime" class="kv-value tabular">0s</div>
+            </div>
+            <div class="kv-item">
+              <div class="kv-label">匿名接入</div>
+              <div id="info-anon" class="kv-value">—</div>
+            </div>
+            <div class="kv-item">
+              <div class="kv-label">认证用户 / ACL 规则</div>
+              <div id="info-users-acl" class="kv-value tabular">0 / 0</div>
+            </div>
+            <div class="kv-item">
+              <div class="kv-label">认证失败 / ACL 拒绝</div>
+              <div id="info-security-drops" class="kv-value tabular">0 / 0</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== Clients Tab ===== -->
+    <section id="panel-clients" class="tab-panel" aria-labelledby="tab-btn-clients">
+      <article class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="clients-search" type="search" class="text-input" placeholder="搜索 Client ID、用户名、地址…">
+            </div>
+            <div class="segmented" role="group" aria-label="客户端状态筛选">
+              <button type="button" class="seg-btn is-active" data-client-filter="all">全部</button>
+              <button type="button" class="seg-btn" data-client-filter="online">在线</button>
+              <button type="button" class="seg-btn" data-client-filter="offline">离线会话</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <span id="clients-summary" class="section-desc tabular">共 0 项</span>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Client ID</th>
+                <th>状态</th>
+                <th>协议</th>
+                <th>传输</th>
+                <th>用户名</th>
+                <th>远端地址</th>
+                <th>订阅数</th>
+                <th>离线队列</th>
+                <th>连接 / 断开时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="clients-tbody"></tbody>
+          </table>
+          <div id="clients-empty" class="empty-state" hidden>暂无匹配的客户端或持久会话</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===== Subscriptions Tab ===== -->
+    <section id="panel-subscriptions" class="tab-panel" aria-labelledby="tab-btn-subscriptions">
+      <article class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="subs-search" type="search" class="text-input" placeholder="搜索主题过滤器、Client ID、共享组…">
+            </div>
+            <div class="segmented" role="group" aria-label="订阅类型筛选">
+              <button type="button" class="seg-btn is-active" data-sub-filter="all">全部</button>
+              <button type="button" class="seg-btn" data-sub-filter="direct">直连订阅</button>
+              <button type="button" class="seg-btn" data-sub-filter="shared">共享订阅 $share</button>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <span id="subs-summary" class="section-desc tabular">共 0 条</span>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>主题过滤器</th>
+                <th>Client ID</th>
+                <th>共享组</th>
+                <th>QoS</th>
+                <th>v5 选项</th>
+              </tr>
+            </thead>
+            <tbody id="subs-tbody"></tbody>
+          </table>
+          <div id="subs-empty" class="empty-state" hidden>暂无匹配的活跃订阅</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===== Retained Messages Tab ===== -->
+    <section id="panel-retained" class="tab-panel" aria-labelledby="tab-btn-retained">
+      <article class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="retained-search" type="search" class="text-input" placeholder="搜索 Topic 或 Payload 预览…">
+            </div>
+            <label class="toggle-label" for="toggle-hide-sys">
+              <input id="toggle-hide-sys" type="checkbox" checked>
+              <span>隐藏 $SYS 系统主题 (<span id="sys-hidden-count" class="tabular">0</span>)</span>
+            </label>
+          </div>
+          <div class="toolbar-right">
+            <button id="btn-jump-publish" type="button" class="btn btn-primary btn-sm">+ 发布保留消息</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Topic</th>
+                <th>Payload 预览</th>
+                <th>大小</th>
+                <th>QoS</th>
+                <th>过期剩余</th>
+                <th>更新时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="retained-tbody"></tbody>
+          </table>
+          <div id="retained-empty" class="empty-state" hidden>暂无匹配的保留消息</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===== Publish Workbench Tab ===== -->
+    <section id="panel-publish" class="tab-panel" aria-labelledby="tab-btn-publish">
+      <div class="publish-grid">
+        <article class="card">
+          <div class="section-heading">
+            <div>
+              <h2 class="section-title">在线消息发布</h2>
+              <p class="section-desc">直接向 Broker 路由并投递消息（支持 Retained 与 MQTT v5 过期时间）</p>
+            </div>
+          </div>
+
+          <div class="presets-row">
+            <span class="presets-label">快捷模板</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-preset="temp">传感器温度 JSON</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-preset="gateway">网关在线状态 (Retain)</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-preset="job">共享任务派发</button>
+          </div>
+
+          <form id="publish-form" class="form-grid" novalidate>
+            <div>
+              <label class="field-label" for="pub-topic">目标主题 (Topic)</label>
+              <input id="pub-topic" type="text" class="text-input mono" placeholder="例如 sensors/lobby/temperature" required>
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <span class="field-label">服务质量 (QoS)</span>
+                <div class="qos-group" role="radiogroup" aria-label="QoS 等级">
+                  <label class="qos-radio">
+                    <input type="radio" name="pub-qos" value="0">
+                    <span>QoS 0</span>
+                  </label>
+                  <label class="qos-radio">
+                    <input type="radio" name="pub-qos" value="1" checked>
+                    <span>QoS 1</span>
+                  </label>
+                  <label class="qos-radio">
+                    <input type="radio" name="pub-qos" value="2">
+                    <span>QoS 2</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <span class="field-label">保留消息标志</span>
+                <div class="switch-row">
+                  <span style="font-size: 13px;">设为 Retain 保留消息</span>
+                  <input id="pub-retain" type="checkbox" style="width: 16px; height: 16px; accent-color: #0977e6; cursor: pointer;">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label class="field-label" for="pub-expiry">过期时间 (秒，可选)</label>
+                <input id="pub-expiry" type="number" min="1" step="1" class="text-input tabular" placeholder="留空表示不过期">
+              </div>
+              <div>
+                <label class="field-label" for="pub-content-type">Content Type (可选)</label>
+                <input id="pub-content-type" type="text" class="text-input mono" placeholder="application/json">
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label">
+                <label for="pub-payload">消息载荷 (Payload)</label>
+                <button id="btn-format-json" type="button" class="btn btn-ghost btn-sm">格式化 JSON</button>
+              </div>
+              <textarea id="pub-payload" class="textarea-input mono" placeholder='{"temperature": 24.6, "unit": "C"}'></textarea>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+              <button id="btn-pub-clear" type="button" class="btn btn-secondary">清空</button>
+              <button id="btn-pub-send" type="submit" class="btn btn-primary">发送消息</button>
+            </div>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="section-heading">
+            <div>
+              <h2 class="section-title">本次调试发送记录</h2>
+              <p class="section-desc">保存在当前浏览器会话中，可一键重发</p>
+            </div>
+            <button id="btn-clear-history" type="button" class="btn btn-ghost btn-sm">清空记录</button>
+          </div>
+          <div id="publish-history" class="history-list">
+            <div class="empty-state">尚未发送任何调试消息</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== Metrics Tab ===== -->
+    <section id="panel-metrics" class="tab-panel" aria-labelledby="tab-btn-metrics">
+      <article class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <span id="probe-healthz" class="badge badge-mint">/healthz: 检查中</span>
+            <span id="probe-readyz" class="badge badge-mint">/readyz: 检查中</span>
+            <div class="search-box">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="metrics-filter" type="search" class="text-input" placeholder="过滤指标名称（例如 packets_received）…">
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button id="btn-copy-metrics" type="button" class="btn btn-secondary btn-sm">复制指标</button>
+          </div>
+        </div>
+
+        <pre id="metrics-output" class="metrics-viewer">正在加载 Prometheus 指标…</pre>
+      </article>
+    </section>
+  </main>
+
+  <!-- ===== Payload Detail Modal ===== -->
+  <div id="payload-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title mono">Payload 详情</h3>
+        <button id="btn-modal-close" type="button" class="btn btn-ghost btn-sm" aria-label="关闭弹窗">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div id="modal-meta" class="modal-meta"></div>
+        <pre id="modal-payload-pre" class="modal-pre"></pre>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-modal-copy" type="button" class="btn btn-secondary">复制 Payload</button>
+        <button id="btn-modal-done" type="button" class="btn btn-primary">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Toast Root ===== -->
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

@@ -1092,3 +1092,138 @@ format = "pretty"
     assert!(status.success());
     assert!(!pid_path.exists());
 }
+
+#[tokio::test]
+async fn e2e_web_console_and_publish_api() {
+    let (running, _) = start_broker(memory_cfg(), None, None).await.unwrap();
+    let tcp_addr = running.addrs.tcp.unwrap();
+    let admin_addr = running.addrs.admin.unwrap();
+    let base = format!("http://{admin_addr}");
+    let http = reqwest::Client::new();
+
+    // 1. Embedded Web Console assets
+    for (path, expected_ct) in [
+        ("/", "text/html"),
+        ("/assets/styles.css", "text/css"),
+        ("/assets/app.js", "application/javascript"),
+        ("/favicon.svg", "image/svg+xml"),
+    ] {
+        let resp = http.get(format!("{base}{path}")).send().await.unwrap();
+        assert_eq!(resp.status(), 200, "path={path}");
+        let ct = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        assert!(
+            ct.contains(expected_ct),
+            "expected content-type containing {expected_ct} for {path}, got {ct}"
+        );
+        let body = resp.text().await.unwrap();
+        assert!(!body.is_empty(), "empty body for {path}");
+    }
+
+    // 2. /api/v1/listeners returns bound addresses
+    let listeners: serde_json::Value = http
+        .get(format!("{base}/api/v1/listeners"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        listeners["tcp"].as_str(),
+        Some(tcp_addr.to_string().as_str())
+    );
+    assert_eq!(
+        listeners["admin"].as_str(),
+        Some(admin_addr.to_string().as_str())
+    );
+
+    // 3. Real TCP MQTT v5 subscriber receives message published via POST /api/v1/publish
+    let (mut sub, _) = tcp_connect(
+        tcp_addr,
+        ProtocolVersion::V5,
+        "web-sub",
+        true,
+        None,
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(
+        subscribe(
+            &mut sub,
+            1,
+            "web/test/#",
+            QoS::AtLeastOnce,
+            false,
+            false,
+            0,
+            None
+        )
+        .await,
+        vec![1]
+    );
+
+    let payload = r#"{"temp":24.6}"#;
+    let pub_resp = http
+        .post(format!("{base}/api/v1/publish"))
+        .json(&serde_json::json!({
+            "topic": "web/test/hello",
+            "payload": payload,
+            "qos": 1,
+            "retain": true
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(pub_resp.status(), 200);
+    let msg = recv_publish(&mut sub).await;
+    assert_eq!(msg.topic, "web/test/hello");
+    assert_eq!(msg.payload.as_ref(), payload.as_bytes());
+
+    // 4. RetainedInfo includes payload_preview and is_utf8
+    let retained: serde_json::Value = http
+        .get(format!("{base}/api/v1/retained"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let arr = retained.as_array().unwrap();
+    let entry = arr
+        .iter()
+        .find(|r| r["topic"] == "web/test/hello")
+        .expect("retained entry missing");
+    assert_eq!(entry["payload_preview"].as_str(), Some(payload));
+    assert_eq!(entry["is_utf8"].as_bool(), Some(true));
+
+    // 5. Reject internal $SYS/ and invalid wildcard topics
+    for bad_topic in ["$SYS/broker/fake", "bad/+/topic"] {
+        let resp = http
+            .post(format!("{base}/api/v1/publish"))
+            .json(&serde_json::json!({
+                "topic": bad_topic,
+                "payload": "x",
+                "qos": 0,
+                "retain": false
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), 400, "expected 400 for {bad_topic}");
+    }
+
+    // 6. Multi-segment retained delete works with URL-encoded slashes
+    let del_resp = http
+        .delete(format!("{base}/api/v1/retained/web/test/hello"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(del_resp.status(), 200);
+
+    running.shutdown(Duration::from_secs(2)).await;
+}

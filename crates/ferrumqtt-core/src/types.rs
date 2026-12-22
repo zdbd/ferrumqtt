@@ -112,6 +112,9 @@ pub struct RetainedInfo {
     pub qos: u8,
     pub stored_at_unix_ms: u64,
     pub remaining_expiry_secs: Option<u32>,
+    pub payload_preview: String,
+    pub is_utf8: bool,
+    pub content_type: Option<String>,
 }
 
 /// Aggregated broker stats returned by `/api/v1/stats`.

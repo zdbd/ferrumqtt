@@ -647,12 +647,37 @@ impl BrokerState {
             .filter(|e| !e.value().is_expired(now))
             .map(|e| {
                 let m = e.value();
+                let (is_utf8, payload_preview) = match std::str::from_utf8(&m.payload) {
+                    Ok(s) => {
+                        let mut preview: String = s.chars().take(512).collect();
+                        if s.chars().count() > 512 {
+                            preview.push('…');
+                        }
+                        (true, preview)
+                    }
+                    Err(_) => {
+                        let limit = m.payload.len().min(64);
+                        let mut hex = String::with_capacity(2 + limit * 2 + 3);
+                        hex.push_str("0x");
+                        for b in &m.payload[..limit] {
+                            use std::fmt::Write;
+                            let _ = write!(hex, "{b:02x}");
+                        }
+                        if m.payload.len() > 64 {
+                            hex.push('…');
+                        }
+                        (false, hex)
+                    }
+                };
                 RetainedInfo {
                     topic: m.topic.clone(),
                     payload_len: m.payload.len(),
                     qos: m.qos,
                     stored_at_unix_ms: m.stored_at_unix_ms,
                     remaining_expiry_secs: m.remaining_expiry(now),
+                    payload_preview,
+                    is_utf8,
+                    content_type: m.content_type.clone(),
                 }
             })
             .collect();

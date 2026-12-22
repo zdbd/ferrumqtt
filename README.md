@@ -17,7 +17,8 @@
 - **Linux 守护进程与可观测性 (`ferrumqttd` & `ferrumqtt-cli`)**：
   - 原生 Linux `systemd` `Type=notify`（支持文件系统路径与 `@` 抽象命名空间 `$NOTIFY_SOCKET`，含 `READY=1` / `RELOADING=1` / `WATCHDOG=1` / `STOPPING=1`）。
   - 支持 `SIGHUP` 热重载配置/用户/ACL/日志级别、`SIGTERM` / `SIGINT` 优雅停机（发送 v5 `0x8B` 并落盘压缩 WAL 快照）以及 PID 文件管理。
-  - 内置 `axum` HTTP 管理与监控 API（`/healthz`、`/readyz`、Prometheus `/metrics`、`/api/v1/stats`、`/api/v1/clients`、`/api/v1/subscriptions`、`/api/v1/retained`、`/api/v1/reload`）。
+  - 内置 `axum` HTTP 管理与监控 API（`/healthz`、`/readyz`、Prometheus `/metrics`、`/api/v1/stats`、`/api/v1/listeners`、`/api/v1/clients`、`/api/v1/subscriptions`、`/api/v1/retained`、`/api/v1/publish`、`/api/v1/reload`）。
+  - **内嵌 Web 管理控制台**：静态资源编译期内嵌至单一二进制（无外部依赖），访问 HTTP Admin 端口（默认 `:9090`）即可查看实时吞吐趋势、客户端与会话、订阅路由、保留消息预览与清除、在线消息发布调试及 Prometheus 指标检索。
   - 配套运维工具 `ferrumqttctl` 与高并发异步压测工具 `ferrumqtt-bench`。
 
 ## 目录结构与设计文档
@@ -31,6 +32,7 @@ ferrumqtt/
 │   ├── ferrumqtt-auth/                # Argon2id / SHA-256 / mTLS CN 认证与 ACL 引擎
 │   ├── ferrumqtt-core/                # TopicTrie 路由、会话状态机、指标与 TCP/TLS/WS 监听
 │   ├── ferrumqttd/                    # Linux 守护进程、systemd、信号与 HTTP Admin API
+│   │   └── web/                       # 内嵌 Web 管理控制台（HTML / Vanilla CSS / JS / SVG）
 │   └── ferrumqtt-cli/                 # ferrumqttctl 管理诊断工具 & ferrumqtt-bench 压测工具
 ├── config/
 │   ├── ferrumqtt.toml                 # 主配置文件示例

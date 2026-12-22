@@ -62,21 +62,25 @@ sudo systemctl enable --now ferrumqttd
 
 输出文件：`ca.pem` / `ca.key`、`server.pem` / `server.key`、`client.pem` / `client.key`（`CN=device-001`）。
 
-## 5. HTTP 管理与监控 API
+## 5. 内置 Web 管理控制台与 HTTP 管理 API
 
-默认监听 `http://127.0.0.1:9090`：
+默认监听 `http://127.0.0.1:9090`，前端静态资源（HTML/CSS/JS/SVG）在编译期通过 `include_str!` 内嵌进 `ferrumqttd` 单一二进制文件，打开浏览器访问 `/` 即可使用明快简洁的管理控制台（概览趋势图、客户端管理、订阅路由、保留消息预览与清除、在线消息发布调试、Prometheus 指标检索）。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
+| `GET` | `/`、`index.html` | 内置 Web 管理控制台页面 |
+| `GET` | `/assets/styles.css`、`/assets/app.js`、`/favicon.svg` | Web 控制台静态资源 |
 | `GET` | `/healthz` | 存活探针 (`{"status":"ok"}`) |
 | `GET` | `/readyz` | 就绪探针（停机排空期间返回 `503`） |
 | `GET` | `/metrics` | Prometheus Exposition 格式指标 |
 | `GET` | `/api/v1/stats` | Broker 运行汇总 JSON |
+| `GET` | `/api/v1/listeners` | 当前已绑定监听器地址（TCP / TLS / WS / HTTP Admin） |
 | `GET` | `/api/v1/clients` | 在线客户端与持久化离线会话列表 |
 | `DELETE` | `/api/v1/clients/:client_id?clean=true` | 强制断开客户端（v5 `0x98`），可选清除会话 |
 | `GET` | `/api/v1/subscriptions` | 活跃订阅及共享订阅列表 |
-| `GET` | `/api/v1/retained` | 保留消息主题与元信息列表 |
+| `GET` | `/api/v1/retained` | 保留消息主题与载荷预览列表（含 `payload_preview`、`is_utf8`、`content_type`） |
 | `DELETE` | `/api/v1/retained/*topic` | 删除指定主题的保留消息 |
+| `POST` | `/api/v1/publish` | 在线发布消息（JSON：`topic`, `payload`, `qos`, `retain`, `expiry_secs`, `content_type`；禁止发布 `$SYS/`） |
 | `POST` | `/api/v1/reload` | 热重载配置、认证与 ACL 规则 |
 
 ### 核心 Prometheus 指标
