@@ -1,0 +1,17 @@
+[package]
+name = "ferrumqtt-auth"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Authentication (Argon2id/SHA-256/mTLS CN) and hot-reloadable ACL engine for ferrumqtt"
+
+[dependencies]
+argon2.workspace = true
+hex.workspace = true
+parking_lot.workspace = true
+rand.workspace = true
+serde.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+ferrumqtt-codec.workspace = true

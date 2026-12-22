@@ -1,0 +1,11 @@
+target/
+data/
+certs/*.pem
+certs/*.key
+certs/*.crt
+certs/*.csr
+certs/*.srl
+*.pid
+*.sock
+*.log
+.DS_Store

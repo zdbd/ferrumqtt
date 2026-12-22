@@ -1,0 +1,35 @@
+# Hot-reloadable users and ACL rules for ferrumqttd.
+# Reload live via: kill -HUP $(pidof ferrumqttd)  OR  ferrumqttctl reload
+# Generate password hashes via:
+#   ferrumqttctl hash-password --password 'your-secret' --algorithm argon2
+
+# Example users (uncomment when allow_anonymous = false):
+# [[users]]
+# username = "admin"
+# password_hash = "$argon2id$v=19$m=19456,t=2,p=1$..."
+#
+# [[users]]
+# username = "sensor01"
+# password_hash = "$sha256$..."
+
+# Example ordered ACL rules (first match wins):
+# [[acl]]
+# effect = "allow"
+# username = "admin"
+# action = "all"
+# topic_pattern = "#"
+#
+# [[acl]]
+# effect = "allow"
+# action = "publish"
+# topic_pattern = "devices/{username}/{client_id}/telemetry"
+#
+# [[acl]]
+# effect = "allow"
+# action = "subscribe"
+# topic_pattern = "devices/{username}/#"
+#
+# [[acl]]
+# effect = "deny"
+# action = "all"
+# topic_pattern = "$SYS/#"

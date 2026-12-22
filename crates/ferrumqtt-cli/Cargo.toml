@@ -1,0 +1,29 @@
+[package]
+name = "ferrumqtt-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Admin CLI (ferrumqttctl) and load benchmark tool (ferrumqtt-bench) for ferrumqtt"
+
+[[bin]]
+name = "ferrumqttctl"
+path = "src/bin/ferrumqttctl.rs"
+
+[[bin]]
+name = "ferrumqtt-bench"
+path = "src/bin/ferrumqtt-bench.rs"
+
+[dependencies]
+anyhow.workspace = true
+bytes.workspace = true
+clap.workspace = true
+ferrumqtt-auth.workspace = true
+ferrumqtt-codec.workspace = true
+futures-util.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+toml.workspace = true
+uuid.workspace = true

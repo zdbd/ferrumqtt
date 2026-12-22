@@ -1,0 +1,40 @@
+[package]
+name = "ferrumqttd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Linux daemon, systemd integration, signal handling, and HTTP admin API for ferrumqtt"
+
+[lib]
+name = "ferrumqttd"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ferrumqttd"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+clap.workspace = true
+ferrumqtt-auth.workspace = true
+ferrumqtt-codec.workspace = true
+ferrumqtt-core.workspace = true
+ferrumqtt-storage.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+bytes.workspace = true
+futures-util.workspace = true
+rcgen.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+tempfile.workspace = true
+tokio-rustls.workspace = true
+tokio-tungstenite.workspace = true
+tokio-util.workspace = true

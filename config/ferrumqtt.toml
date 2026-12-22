@@ -1,0 +1,49 @@
+[server]
+node_name = "ferrumqtt@linux"
+max_connections = 100000
+max_packet_size = 4194304
+receive_maximum = 65535
+topic_alias_max = 64
+max_qos = 2
+default_keep_alive = 60
+max_inflight_queue = 16384
+sys_interval_secs = 10
+shutdown_timeout_secs = 10
+# pid_file = "/run/ferrumqtt/ferrumqttd.pid"
+
+[listeners.tcp]
+enabled = true
+bind = "0.0.0.0:1883"
+
+[listeners.tls]
+enabled = false
+bind = "0.0.0.0:8883"
+cert_path = "./certs/server.pem"
+key_path = "./certs/server.key"
+ca_path = "./certs/ca.pem"
+require_client_cert = false
+
+[listeners.ws]
+enabled = true
+bind = "0.0.0.0:8083"
+path = "/mqtt"
+
+[listeners.http_admin]
+enabled = true
+bind = "127.0.0.1:9090"
+
+[storage]
+engine = "wal"
+data_dir = "./data"
+compact_threshold_ops = 10000
+sync_on_write = false
+
+[security]
+allow_anonymous = true
+default_acl = "allow"
+use_client_cert_cn = false
+external_acl_file = "users_acl.toml"
+
+[logging]
+level = "info"
+format = "pretty"

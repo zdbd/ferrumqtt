@@ -1,0 +1,17 @@
+[package]
+name = "ferrumqtt-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Durable WAL + snapshot and in-memory storage backends for ferrumqtt"
+
+[dependencies]
+bincode.workspace = true
+crc32fast.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

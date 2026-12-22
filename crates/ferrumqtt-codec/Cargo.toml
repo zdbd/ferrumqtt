@@ -1,0 +1,12 @@
+[package]
+name = "ferrumqtt-codec"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Native MQTT v3.1.1 and v5.0 wire protocol codec for ferrumqtt"
+
+[dependencies]
+bytes.workspace = true
+thiserror.workspace = true
+tokio-util.workspace = true
+serde.workspace = true
