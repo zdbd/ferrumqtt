@@ -126,20 +126,6 @@ cargo test --workspace
 ./scripts/smoke-test.sh
 ```
 
-## 自動リリース（GitHub Actions）
-
-本リポジトリには 2 つの GitHub Actions ワークフローが含まれています。
-
-- **CI（`.github/workflows/ci.yml`）**：`main` へのプッシュおよび PR 時に、フォーマット検査・Clippy・全テスト・リリースビルド・`mosquitto` スモークテストを自動実行します。
-- **Release（`.github/workflows/release.yml`）**：セマンティックバージョンタグ（`v*.*.*`）のプッシュ、または **Actions → Release → Run workflow** からの手動実行でトリガーされます。
-
-```bash
-git tag -a v0.1.0 -m "Release v0.1.0"
-git push origin v0.1.0
-```
-
-ワークフローは全テストを検証した後、`x86_64-unknown-linux-gnu` バイナリをビルドしてスモークテストを実施し、`ferrumqtt-<tag>-x86_64-unknown-linux-gnu.tar.gz` と `SHA256SUMS.txt` をパッケージ化して、自動生成のリリースノート付きで GitHub Release を公開します（`v0.1.0-rc.1` のように `-` を含むタグは自動的に Pre-release として公開されます）。
-
 ## ベンチマーク実測結果
 
 計測環境：Ubuntu 24.04.5 LTS（Linux `6.18.65` x86_64）、4 vCPU、15 GiB RAM、`rustc 1.100.0 --release`。ローカルループバック経由で `wal` ストレージ有効の `ferrumqttd`（`max_inflight_queue=16384`）に接続して計測：

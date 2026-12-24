@@ -126,20 +126,6 @@ cargo test --workspace
 ./scripts/smoke-test.sh
 ```
 
-## Automated Releases (GitHub Actions)
-
-This repository includes two GitHub Actions workflows:
-
-- **CI (`.github/workflows/ci.yml`)**: Runs formatting checks, Clippy (`-D warnings`), all unit/E2E tests, release build, and `mosquitto` interop smoke tests on every push and pull request to `main`.
-- **Release (`.github/workflows/release.yml`)**: Automatically triggers when pushing a semantic version tag (`v*.*.*`), or manually via **Actions → Release → Run workflow**:
-
-```bash
-git tag -a v0.1.0 -m "Release v0.1.0"
-git push origin v0.1.0
-```
-
-The release pipeline verifies tests, builds optimized `x86_64-unknown-linux-gnu` binaries, runs the `mosquitto` smoke test, packages `ferrumqtt-<tag>-x86_64-unknown-linux-gnu.tar.gz` + `SHA256SUMS.txt`, and publishes a GitHub Release with auto-generated release notes (tags containing `-`, such as `v0.1.0-rc.1`, are marked as pre-releases).
-
 ## Benchmark Results
 
 Measured on Ubuntu 24.04.5 LTS (Linux `6.18.65` x86_64), 4 vCPU, 15 GiB RAM, `rustc 1.100.0 --release`, connecting over loopback to `ferrumqttd` with `wal` storage (`max_inflight_queue=16384`):

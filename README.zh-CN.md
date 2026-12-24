@@ -126,20 +126,6 @@ cargo test --workspace
 ./scripts/smoke-test.sh
 ```
 
-## 自动发布 Release（GitHub Actions）
-
-仓库已内置两套 GitHub Actions 工作流：
-
-- **CI（`.github/workflows/ci.yml`）**：向 `main` 推送或提 PR 时自动运行格式校验、Clippy、全量测试、Release 编译及 `mosquitto` 烟雾测试。
-- **Release（`.github/workflows/release.yml`）**：推送语义化版本标签（`v*.*.*`）或在 **Actions → Release → Run workflow** 手动触发：
-
-```bash
-git tag -a v0.1.0 -m "Release v0.1.0"
-git push origin v0.1.0
-```
-
-工作流会自动通过全量校验、构建 `x86_64-unknown-linux-gnu` Release 二进制、执行 `mosquitto` 烟雾测试、打包 `ferrumqtt-<tag>-x86_64-unknown-linux-gnu.tar.gz` 与 `SHA256SUMS.txt` 并发布 GitHub Release（含自动生成的 Release Notes；包含 `-` 后缀的标签如 `v0.1.0-rc.1` 会自动标记为 Pre-release）。
-
 ## 实测性能基准
 
 测试环境：Ubuntu 24.04.5 LTS（Linux `6.18.65` x86_64）、4 vCPU、15 GiB RAM、`rustc 1.100.0 --release`，本机回环连接启用 `wal` 存储引擎的 `ferrumqttd`（`max_inflight_queue=16384`）：
