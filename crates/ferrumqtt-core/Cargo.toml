@@ -2,7 +2,7 @@
 name = "ferrumqtt-core"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 description = "Core MQTT broker routing trie, session state machines, metrics, and TCP/TLS/WebSocket transports"
 
 [dependencies]

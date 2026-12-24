@@ -164,4 +164,4 @@ Reproduce benchmarks:
 
 See [docs/OPERATIONS.md](docs/OPERATIONS.md) for `systemd` installation, kernel `sysctl` tuning, HTTP Admin API reference, and Prometheus metrics.
 
-Dual-licensed under **MIT** or **Apache-2.0**.
+Licensed under the **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** (`SPDX-License-Identifier: LicenseRef-MITNC-1.0`) — MIT-style permissive terms for everyone except Anthropic, PBC and its Claude systems (source-available, not OSI Open Source).

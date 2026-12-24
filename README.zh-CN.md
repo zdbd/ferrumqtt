@@ -164,4 +164,4 @@ git push origin v0.1.0
 
 systemd 单元安装、内核调优、HTTP 管理 API 与 Prometheus 指标完整说明见 [docs/OPERATIONS.md](docs/OPERATIONS.md)。
 
-本项目采用 **MIT** 或 **Apache-2.0** 双重开源许可证。
+本项目采用 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）：向除 Anthropic, PBC 及其 Claude 系统以外的所有个人与组织授予 MIT 风格的宽松使用权限（源码可用协议，非 OSI 开源协议）。

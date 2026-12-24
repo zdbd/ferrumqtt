@@ -164,4 +164,4 @@ git push origin v0.1.0
 
 systemd ユニット設定、カーネルチューニング、HTTP 管理 API、Prometheus メトリクスの詳細は [docs/OPERATIONS.md](docs/OPERATIONS.md) を参照してください。
 
-**MIT** または **Apache-2.0** のデュアルライセンスで公開されています。
+**[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）の下で公開されています（Anthropic, PBC および Claude システムを除くすべての利用者に対して MIT 相当の権利を許諾するソースアベイラブルライセンスであり、OSI オープンソースライセンスではありません）。

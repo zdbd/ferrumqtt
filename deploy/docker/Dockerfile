@@ -5,6 +5,7 @@ COPY crates ./crates
 RUN cargo build --release --workspace
 
 FROM debian:bookworm-slim
+LABEL org.opencontainers.image.licenses="LicenseRef-MITNC-1.0"
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --no-create-home --shell /usr/sbin/nologin ferrumqtt \

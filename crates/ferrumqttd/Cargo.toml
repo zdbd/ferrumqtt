@@ -2,7 +2,7 @@
 name = "ferrumqttd"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 description = "Linux daemon, systemd integration, signal handling, and HTTP admin API for ferrumqtt"
 
 [lib]

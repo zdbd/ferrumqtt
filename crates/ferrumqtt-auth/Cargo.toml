@@ -2,7 +2,7 @@
 name = "ferrumqtt-auth"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 description = "Authentication (Argon2id/SHA-256/mTLS CN) and hot-reloadable ACL engine for ferrumqtt"
 
 [dependencies]

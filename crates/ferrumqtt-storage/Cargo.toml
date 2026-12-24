@@ -2,7 +2,7 @@
 name = "ferrumqtt-storage"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 description = "Durable WAL + snapshot and in-memory storage backends for ferrumqtt"
 
 [dependencies]
