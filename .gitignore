@@ -1,4 +1,5 @@
 target/
+dist/
 data/
 certs/*.pem
 certs/*.key

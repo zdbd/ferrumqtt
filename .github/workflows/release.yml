@@ -1,0 +1,142 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create and publish (e.g. v0.1.0)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark release as prerelease"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Verify before release
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Format, Clippy, and Tests
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo test --workspace --locked
+
+  release:
+    name: Build & Publish Linux Release
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.tag }}"
+            if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "Invalid semver tag: $TAG (expected vX.Y.Z)" >&2
+              exit 1
+            fi
+            PRERELEASE="${{ inputs.prerelease }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            if [[ "$TAG" == *-* ]]; then
+              PRERELEASE="true"
+            else
+              PRERELEASE="false"
+            fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binaries (x86_64-unknown-linux-gnu)
+        run: cargo build --release --workspace --locked
+
+      - name: Run mosquitto interop smoke tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mosquitto-clients
+          ./scripts/smoke-test.sh
+
+      - name: Package release archive & checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          TARGET="x86_64-unknown-linux-gnu"
+          PKG="ferrumqtt-${TAG}-${TARGET}"
+          STAGE="dist/${PKG}"
+
+          mkdir -p "${STAGE}/bin" "${STAGE}/config" "${STAGE}/deploy/systemd" "${STAGE}/deploy/sysctl" "${STAGE}/docs"
+          install -m 0755 target/release/ferrumqttd "${STAGE}/bin/ferrumqttd"
+          install -m 0755 target/release/ferrumqttctl "${STAGE}/bin/ferrumqttctl"
+          install -m 0755 target/release/ferrumqtt-bench "${STAGE}/bin/ferrumqtt-bench"
+          cp config/ferrumqtt.toml config/users_acl.toml "${STAGE}/config/"
+          cp deploy/systemd/ferrumqttd.service "${STAGE}/deploy/systemd/"
+          cp deploy/sysctl/99-ferrumqtt.conf "${STAGE}/deploy/sysctl/"
+          cp README.md "${STAGE}/"
+          cp docs/*.md "${STAGE}/docs/"
+
+          tar -C dist -czf "dist/${PKG}.tar.gz" "${PKG}"
+          (cd dist && sha256sum "${PKG}.tar.gz" > SHA256SUMS.txt)
+          ls -lh dist/
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          PRERELEASE="${{ steps.meta.outputs.prerelease }}"
+          ARCHIVE="dist/ferrumqtt-${TAG}-x86_64-unknown-linux-gnu.tar.gz"
+          CHECKSUMS="dist/SHA256SUMS.txt"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ARCHIVE" "$CHECKSUMS" --clobber
+          else
+            ARGS=(
+              release create "$TAG"
+              "$ARCHIVE" "$CHECKSUMS"
+              --title "ferrumqtt ${TAG}"
+              --generate-notes
+              --target "${GITHUB_SHA}"
+            )
+            if [[ "$PRERELEASE" == "true" ]]; then
+              ARGS+=(--prerelease)
+            fi
+            gh "${ARGS[@]}"
+          fi
