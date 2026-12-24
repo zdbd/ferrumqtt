@@ -107,7 +107,7 @@ jobs:
           cp config/ferrumqtt.toml config/users_acl.toml "${STAGE}/config/"
           cp deploy/systemd/ferrumqttd.service "${STAGE}/deploy/systemd/"
           cp deploy/sysctl/99-ferrumqtt.conf "${STAGE}/deploy/sysctl/"
-          cp README.md "${STAGE}/"
+          cp README*.md "${STAGE}/"
           cp docs/*.md "${STAGE}/docs/"
 
           tar -C dist -czf "dist/${PKG}.tar.gz" "${PKG}"
